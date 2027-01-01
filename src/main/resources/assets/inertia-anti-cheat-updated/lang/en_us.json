@@ -1,4 +1,6 @@
 {
+  "progress.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated",
+  "progress.inertia-anti-cheat-updated.hashing": "Hashing installed mods and packs: {0}/{1} ({2}%). Please wait.",
   "disconnect.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated: connection rejected. Fix the listed issues and try again:",
   "disconnect.inertia-anti-cheat-updated.missing_client": "The Inertia Anti-Cheat Updated client mod is missing or incompatible.",
   "disconnect.inertia-anti-cheat-updated.mod_hash": "Unapproved mod file: {0}",

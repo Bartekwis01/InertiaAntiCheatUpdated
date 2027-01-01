@@ -40,6 +40,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.zip.ZipFile;
 
 public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModInitializer {
@@ -68,7 +69,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     private static Map<String, AllowedMod> blockedMods;
     private static Set<String> allowedPackHashes;
     private static Set<String> blockedPackHashes;
-    private static Map<String, Map<String, String>> translations;
+    private static ConcurrentMap<String, Map<String, String>> translations;
 
     @Override
     public void onInitializeServer() {
@@ -130,7 +131,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
             allowlistMode = "hash";
         }
         languageMode = settings.getProperty("language", "client").trim().toLowerCase(Locale.ROOT);
-        if (!Set.of("client", "en_us", "pl_pl").contains(languageMode)) {
+        if (!languageMode.equals("client") && !languageMode.matches("[a-z]{2,3}_[a-z]{2}")) {
             InertiaAntiCheatUpdated.LOGGER.warn("Invalid language '{}'; using client language.", languageMode);
             languageMode = "client";
         }
@@ -197,35 +198,39 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         return ids;
     }
 
-    private static Map<String, Map<String, String>> loadTranslations() {
-        Map<String, Map<String, String>> result = new HashMap<>();
-        for (String language : List.of("en_us", "pl_pl")) {
-            String resource = "/assets/inertia-anti-cheat-updated/lang/" + language + ".json";
-            try (var stream = InertiaAntiCheatUpdatedServer.class.getResourceAsStream(resource)) {
-                if (stream == null) {
-                    InertiaAntiCheatUpdated.LOGGER.warn("Translation file {} is missing", resource);
-                    continue;
+    private static ConcurrentMap<String, Map<String, String>> loadTranslations() {
+        ConcurrentMap<String, Map<String, String>> result = new ConcurrentHashMap<>();
+        for (String language : List.of("en_us", "pl_pl")) result.put(language, loadTranslation(language));
+        return result;
+    }
+
+    private static Map<String, String> loadTranslation(String language) {
+        String resource = "/assets/inertia-anti-cheat-updated/lang/" + language + ".json";
+        try (var stream = InertiaAntiCheatUpdatedServer.class.getResourceAsStream(resource)) {
+            if (stream == null) return Map.of();
+            try (var reader = new java.io.InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                Map<String, String> strings = new HashMap<>();
+                for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+                    if (entry.getValue().isJsonPrimitive()) strings.put(entry.getKey(), entry.getValue().getAsString());
                 }
-                try (var reader = new java.io.InputStreamReader(stream, StandardCharsets.UTF_8)) {
-                    JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-                    Map<String, String> strings = new HashMap<>();
-                    for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
-                        if (entry.getValue().isJsonPrimitive()) strings.put(entry.getKey(), entry.getValue().getAsString());
-                    }
-                    result.put(language, Map.copyOf(strings));
-                }
-            } catch (Exception e) {
-                InertiaAntiCheatUpdated.LOGGER.error("Could not load translation file {}", resource, e);
+                return Map.copyOf(strings);
             }
+        } catch (Exception e) {
+            InertiaAntiCheatUpdated.LOGGER.error("Could not load translation file {}", resource, e);
+            return Map.of();
         }
-        return Map.copyOf(result);
     }
 
     private static void beginCheck(ServerConfigurationPacketListenerImpl listener) {
         if (!ServerConfigurationNetworking.canSend(listener, IacPayload.TYPE)) {
             Violation missing = new Violation("IAC-001", "InertiaAntiCheatUpdated client mod is missing or incompatible.");
             logViolation(listener, List.of(missing));
-            listener.disconnect(Component.literal(rejectionText("en_us", List.of(missing))));
+            String message = languageMode.equals("client")
+                    ? "[IAC-001] " + translate("en_us", "disconnect.inertia-anti-cheat-updated.missing_client")
+                        + "\n[IAC-001] " + translate("pl_pl", "disconnect.inertia-anti-cheat-updated.missing_client")
+                    : rejectionText(languageMode, List.of(missing));
+            listener.disconnect(Component.literal(message));
             return;
         }
         Session session = new Session(listener);
@@ -556,13 +561,15 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     }
 
     private static String translate(String language, String key, String argument) {
-        String value = translations.getOrDefault(language, translations.getOrDefault("en_us", Map.of())).getOrDefault(key, key);
+        Map<String, String> strings = translations.computeIfAbsent(language, InertiaAntiCheatUpdatedServer::loadTranslation);
+        if (strings.isEmpty()) strings = translations.computeIfAbsent("en_us", InertiaAntiCheatUpdatedServer::loadTranslation);
+        String value = strings.getOrDefault(key, key);
         return argument == null ? value : value.replace("{0}", argument);
     }
 
     private static String normalizeLanguage(String language) {
         String normalized = language.toLowerCase(Locale.ROOT).replace('-', '_');
-        return normalized.equals("pl_pl") ? "pl_pl" : "en_us";
+        return normalized.matches("[a-z]{2,3}_[a-z]{2}") ? normalized : "en_us";
     }
 
     private static String safeText(String value, int maxLength) {

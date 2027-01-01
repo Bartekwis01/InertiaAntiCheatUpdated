@@ -56,7 +56,7 @@ The client language override is in `config/inertia-anti-cheat-updated/client.pro
 language=auto
 ```
 
-`auto`, `en_us`, and `pl_pl` are supported. Add future rejection translations to `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and `{0}` placeholder where present in both locale files.
+`auto`, `en_us`, and `pl_pl` are included. `auto` follows any Minecraft locale for which a matching translation file exists, then falls back to English. Add a future locale as `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and numbered placeholders such as `{0}`. The server and client load locale files by name, so translations do not need code changes. When the client mod is missing and the server language is `client`, the rejection shows both English and Polish because no mod locale was received.
 
 ## Checks and rejection codes
 

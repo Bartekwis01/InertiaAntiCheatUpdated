@@ -1,4 +1,6 @@
 {
+  "progress.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated",
+  "progress.inertia-anti-cheat-updated.hashing": "Obliczanie skrótów modów i pakietów: {0}/{1} ({2}%). Proszę czekać.",
   "disconnect.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated: połączenie odrzucone. Popraw wymienione problemy i spróbuj ponownie:",
   "disconnect.inertia-anti-cheat-updated.missing_client": "Brak moda klienta Inertia Anti-Cheat Updated lub jest niezgodny.",
   "disconnect.inertia-anti-cheat-updated.mod_hash": "Niedozwolony plik moda: {0}",

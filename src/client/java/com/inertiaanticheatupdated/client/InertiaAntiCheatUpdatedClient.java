@@ -31,16 +31,19 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final Map<String, Path> FILES_BY_HASH = new HashMap<>();
     private static final SystemToast.SystemToastId PROGRESS_TOAST = new SystemToast.SystemToastId();
+    private static Map<String, Map<String, String>> translations = new ConcurrentHashMap<>();
     private static String languageOverride = "auto";
 
     @Override
     public void onInitializeClient() {
         loadSettings();
+        translations = loadTranslations();
         ClientConfigurationNetworking.registerGlobalReceiver(IacPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> handlePayload(payload, context.responseSender())));
         InertiaAntiCheatUpdated.LOGGER.info("InertiaAntiCheatUpdated client initialized");
@@ -57,11 +60,32 @@ public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer
                 properties.load(reader);
             }
             String configured = properties.getProperty("language", "auto").trim().toLowerCase(Locale.ROOT).replace('-', '_');
-            if (Set.of("auto", "en_us", "pl_pl").contains(configured)) languageOverride = configured;
+            if (configured.equals("auto") || configured.matches("[a-z]{2,3}_[a-z]{2}")) languageOverride = configured;
             else InertiaAntiCheatUpdated.LOGGER.warn("Invalid InertiaAntiCheatUpdated language '{}'; using auto.", configured);
         } catch (IOException e) {
             InertiaAntiCheatUpdated.LOGGER.warn("Could not load InertiaAntiCheatUpdated client settings", e);
         }
+    }
+
+    private static Map<String, Map<String, String>> loadTranslations() {
+        Map<String, Map<String, String>> result = new ConcurrentHashMap<>();
+        for (String language : List.of("en_us", "pl_pl")) {
+            String resource = "/assets/inertia-anti-cheat-updated/lang/" + language + ".json";
+            try (var stream = InertiaAntiCheatUpdatedClient.class.getResourceAsStream(resource)) {
+                if (stream == null) continue;
+                try (var reader = new java.io.InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                    JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                    Map<String, String> strings = new HashMap<>();
+                    for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+                        if (entry.getValue().isJsonPrimitive()) strings.put(entry.getKey(), entry.getValue().getAsString());
+                    }
+                    result.put(language, Map.copyOf(strings));
+                }
+            } catch (Exception e) {
+                InertiaAntiCheatUpdated.LOGGER.warn("Could not load client translations for {}", language, e);
+            }
+        }
+        return result;
     }
 
     private static void handlePayload(IacPayload payload, net.fabricmc.fabric.api.networking.v1.PacketSender sender) {
@@ -142,11 +166,34 @@ public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer
     private static void showProgress(Minecraft minecraft, int completed, int total) {
         int percent = total == 0 ? 100 : Math.min(100, completed * 100 / total);
         String language = selectedLanguage();
-        String detail = language.equals("pl_pl")
-                ? "Obliczanie skrótów i kontrola: " + completed + "/" + total + " (" + percent + "%)"
-                : "Hashing and checking: " + completed + "/" + total + " (" + percent + "%)";
+        String title = translation(language, "progress.inertia-anti-cheat-updated.title");
+        String detail = translation(language, "progress.inertia-anti-cheat-updated.hashing", completed, total, percent);
         minecraft.execute(() -> SystemToast.addOrUpdate(minecraft.gui.toastManager(), PROGRESS_TOAST,
-                Component.literal("Inertia Anti-Cheat Updated"), Component.literal(detail)));
+                Component.literal(title), Component.literal(detail)));
+    }
+
+    private static String translation(String language, String key, Object... args) {
+        Map<String, String> strings = translations.computeIfAbsent(language, InertiaAntiCheatUpdatedClient::loadTranslation);
+        if (strings.isEmpty()) strings = translations.computeIfAbsent("en_us", InertiaAntiCheatUpdatedClient::loadTranslation);
+        String text = strings.getOrDefault(key, key);
+        for (int i = 0; i < args.length; i++) text = text.replace("{" + i + "}", String.valueOf(args[i]));
+        return text;
+    }
+
+    private static Map<String, String> loadTranslation(String language) {
+        String resource = "/assets/inertia-anti-cheat-updated/lang/" + language + ".json";
+        try (var stream = InertiaAntiCheatUpdatedClient.class.getResourceAsStream(resource)) {
+            if (stream == null) return Map.of();
+            JsonObject json = JsonParser.parseReader(new java.io.InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+            Map<String, String> strings = new HashMap<>();
+            for (Map.Entry<String, JsonElement> entry : json.entrySet()) {
+                if (entry.getValue().isJsonPrimitive()) strings.put(entry.getKey(), entry.getValue().getAsString());
+            }
+            return Map.copyOf(strings);
+        } catch (Exception e) {
+            InertiaAntiCheatUpdated.LOGGER.warn("Could not load client translation {}", language, e);
+            return Map.of();
+        }
     }
 
     private static JsonArray selectedResourcePacks(Minecraft minecraft) {
@@ -225,6 +272,6 @@ public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer
     private static String selectedLanguage() {
         if (!languageOverride.equals("auto")) return languageOverride;
         String language = Minecraft.getInstance().options.languageCode.toLowerCase(Locale.ROOT).replace('-', '_');
-        return language.equals("pl_pl") ? "pl_pl" : "en_us";
+        return language.matches("[a-z]{2,3}_[a-z]{2}") ? language : "en_us";
     }
 }
