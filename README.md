@@ -1,5 +1,13 @@
 # Inertia Anti-Cheat Updated
 
+![Stop people from using unwanted mods on your server!](https://cdn.modrinth.com/data/cached_images/1028d552bad40c52fd94cd12eefbddc17cbe4826.png)
+
+![Require players to use your modpack on your server!](https://cdn.modrinth.com/data/cached_images/0487061e47d8ba4f102d479f853a0242315a86fe.png)
+
+*The original Inertia Anti Cheat was heavily inspired and named after [Kinetic Anti-Cheat](https://www.curseforge.com/minecraft/mc-mods/kinetic-anti-cheat).*
+
+Inertia Anti-Cheat Updated is an independent updated fork of [Inertia Anti Cheat](https://github.com/DiffuseHyperion/InertiaAntiCheat), which was heavily inspired by Kinetic Anti-Cheat. This is not an official release from the original author.
+
 Inertia Anti-Cheat Updated checks the Fabric client during Minecraft's configuration phase, before the player enters the world. The server can require an exact set of mod files, check selected local resource packs, and record rejection details.
 
 ## Compatibility and installation
@@ -93,3 +101,7 @@ The distributable is `build/libs/inertia-anti-cheat-updated-1.3.0+26.4.1.jar`. `
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+You are free to use this in modpacks or wherever you like!
+
+Please give a link back to this page or the project's GitHub when you can.
