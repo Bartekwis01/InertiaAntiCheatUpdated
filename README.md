@@ -24,6 +24,7 @@ config/inertia-anti-cheat-updated/allowlist/mods/
 config/inertia-anti-cheat-updated/allowlist/resourcepacks/
 config/inertia-anti-cheat-updated/blocklist/mods/
 config/inertia-anti-cheat-updated/blocklist/resourcepacks/
+config/inertia-anti-cheat-updated/required/mods/
 config/inertia-anti-cheat-updated/quarantine/
 ```
 
@@ -31,9 +32,11 @@ Put approved Fabric mod `.jar` files in `allowlist/mods`. In the default `hash` 
 
 For blacklist policy, put blocked mod jars in `blocklist/mods` and blocked resource packs in `blocklist/resourcepacks`. In blacklist mode, other mods and selected packs are allowed. The same `allowlist.mode` setting chooses whether rule jars match by SHA-256 or Fabric mod ID.
 
+`required/mods` is an independent rule that applies with either policy. Put each mandatory mod jar there. Every listed mod must be installed by the client, while the normal policy still decides which other mods are allowed. For example, with `policy=blacklist`, put A and B in `required/mods`, put D in `blocklist/mods`, and leave C out of both: A and B are required, C is allowed, and D is rejected. In hash mode, required files also receive the random byte-range possession check.
+
 To approve a resource pack, put a copy of its file or folder in `allowlist/resourcepacks`. The client checks selected packs whose IDs start with `file/`. Vanilla, built-in, and server-provided packs are not counted as client-selected packs. Resource packs are hashed with the same SHA-256 file or directory algorithm as mods.
 
-Restart the server after changing any allowlist or blocklist folder. The server prints the number of loaded entries when it starts.
+Restart the server after changing any allowlist, blocklist, or required folder. The server prints the number of loaded entries when it starts.
 
 ### Server settings
 
@@ -47,6 +50,7 @@ upload-rejected-mods=false
 ```
 
 - `policy=allowlist` rejects every mod or selected local resource pack absent from the corresponding `allowlist` folder. `policy=blacklist` permits other files and rejects only files present in `blocklist/mods` or `blocklist/resourcepacks`.
+- `required/mods` is always enforced in addition to the selected policy. Each mod jar in that folder must be present on the client.
 - `allowlist.mode=hash` matches exact SHA-256 values and, in allowlist policy, performs random byte-range proof for approved file-backed mods. This is the recommended mode.
 - `allowlist.mode=id` reads Fabric mod IDs from jars in the active rule folder and matches client-reported IDs. This is more convenient across jar versions, but does not enforce exact file hashes or run proof challenges.
 - The player's vanilla Minecraft locale takes priority for rejection text. There is no separate client language override.
@@ -68,6 +72,7 @@ Each rejection screen shows its error code and all detected reasons. Inventories
 | `IAC-003` | A selected local resource pack was not allowlisted or matched the pack blacklist. |
 | `IAC-004` | A mod file could not pass proof of possession. |
 | `IAC-005` | Client inventory or protocol data is invalid. |
+| `IAC-006` | A mod in `required/mods` is missing. |
 | `IAC-007` | The client did not finish the configuration check in time. |
 
 ## Is this foolproof?

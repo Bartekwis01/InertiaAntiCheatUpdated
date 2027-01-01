@@ -6,6 +6,7 @@
   "disconnect.inertia-anti-cheat-updated.mod_hash": "Unapproved mod file: {0}",
   "disconnect.inertia-anti-cheat-updated.mod_id": "Unapproved mod ID: {0}",
   "disconnect.inertia-anti-cheat-updated.blocked_mod": "Blacklisted mod: {0}",
+  "disconnect.inertia-anti-cheat-updated.required_missing": "Required mod is missing: {0}",
   "disconnect.inertia-anti-cheat-updated.resource_pack": "Unapproved resource pack: {0}",
   "disconnect.inertia-anti-cheat-updated.blocked_resource_pack": "Blacklisted resource pack: {0}",
   "disconnect.inertia-anti-cheat-updated.proof_failed": "Mod file failed the random byte-range possession check: {0}",

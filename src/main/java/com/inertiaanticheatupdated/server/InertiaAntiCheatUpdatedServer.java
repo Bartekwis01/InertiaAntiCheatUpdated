@@ -59,6 +59,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     private static Path configDir;
     private static Path modAllowlistDir;
     private static Path modBlocklistDir;
+    private static Path modRequiredDir;
     private static Path packAllowlistDir;
     private static Path packBlocklistDir;
     private static Path quarantineDir;
@@ -68,6 +69,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     private static boolean uploadsEnabled;
     private static Map<String, AllowedMod> allowedMods;
     private static Map<String, AllowedMod> blockedMods;
+    private static Map<String, AllowedMod> requiredMods;
     private static Set<String> allowedPackHashes;
     private static Set<String> blockedPackHashes;
     private static ConcurrentMap<String, Map<String, String>> translations;
@@ -77,12 +79,14 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         configDir = FabricLoader.getInstance().getConfigDir().resolve("inertia-anti-cheat-updated");
         modAllowlistDir = configDir.resolve("allowlist/mods");
         modBlocklistDir = configDir.resolve("blocklist/mods");
+        modRequiredDir = configDir.resolve("required/mods");
         packAllowlistDir = configDir.resolve("allowlist/resourcepacks");
         packBlocklistDir = configDir.resolve("blocklist/resourcepacks");
         quarantineDir = configDir.resolve("quarantine");
         try {
             Files.createDirectories(modAllowlistDir);
             Files.createDirectories(modBlocklistDir);
+            Files.createDirectories(modRequiredDir);
             Files.createDirectories(packAllowlistDir);
             Files.createDirectories(packBlocklistDir);
             Files.createDirectories(quarantineDir);
@@ -90,8 +94,8 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
             translations = loadTranslations();
             long hashingStart = System.nanoTime();
             reloadAllowlist();
-            InertiaAntiCheatUpdated.LOGGER.info("Hashed server rules: {} approved and {} blocked mod files, {} approved and {} blocked resource packs in {} seconds.",
-                    allowedMods.size(), blockedMods.size(), allowedPackHashes.size(), blockedPackHashes.size(), elapsedSeconds(hashingStart));
+            InertiaAntiCheatUpdated.LOGGER.info("Hashed server rules: {} approved, {} blocked, and {} required mod files; {} approved and {} blocked resource packs in {} seconds.",
+                    allowedMods.size(), blockedMods.size(), requiredMods.size(), allowedPackHashes.size(), blockedPackHashes.size(), elapsedSeconds(hashingStart));
         } catch (IOException e) {
             throw new IllegalStateException("Could not initialize InertiaAntiCheatUpdated server files", e);
         }
@@ -108,6 +112,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         if (Files.notExists(settingsFile)) {
             String template = "# Inertia Anti-Cheat Updated server settings\n"
                     + "# allowlist rejects files absent from allowlist folders; blacklist rejects files present in blocklist folders.\n"
+                    + "# required/mods applies in either policy and requires each listed mod to be installed.\n"
                     + "policy=allowlist\n"
                     + "# hash matches full file SHA-256 values; id matches Fabric IDs from jars in the active rule folder.\n"
                     + "allowlist.mode=hash\n"
@@ -140,6 +145,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     private static void reloadAllowlist() throws IOException {
         Map<String, AllowedMod> mods = scanModDirectory(modAllowlistDir);
         Map<String, AllowedMod> blocked = scanModDirectory(modBlocklistDir);
+        Map<String, AllowedMod> required = scanModDirectory(modRequiredDir);
         // The anti-cheat has to be present on clients; approving the server's own artifact avoids a duplicate copy.
         FabricLoader.getInstance().getModContainer("inertia-anti-cheat-updated").ifPresent(container -> {
             for (Path path : container.getOrigin().getPaths()) {
@@ -155,6 +161,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         Set<String> blockedPacks = scanPackDirectory(packBlocklistDir);
         allowedMods = Map.copyOf(mods);
         blockedMods = Map.copyOf(blocked);
+        requiredMods = Map.copyOf(required);
         allowedPackHashes = Set.copyOf(packs);
         blockedPackHashes = Set.copyOf(blockedPacks);
     }
@@ -340,6 +347,17 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         }
         InertiaAntiCheatUpdated.LOGGER.info("Compared {} client mod hashes in {} seconds.", checkedMods, elapsedSeconds(verifyStart));
 
+        for (var entry : requiredMods.entrySet()) {
+            AllowedMod required = entry.getValue();
+            boolean present = session.reportedMods.stream().anyMatch(report -> matchesRule(report, entry.getKey(), required));
+            if (!present) {
+                String rule = allowlistMode.equals("hash")
+                        ? required.name() + " (SHA-256 " + printableHash(entry.getKey()) + ")"
+                        : required.name() + " (Fabric mod IDs: " + String.join(", ", required.ids()) + ")";
+                session.violations.add(new Violation("IAC-006", "Required mod is missing: " + rule));
+            }
+        }
+
         for (JsonElement element : packs) {
             if (!element.isJsonObject()) continue;
             JsonObject pack = element.getAsJsonObject();
@@ -359,10 +377,11 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
             return;
         }
 
-        if (policy.equals("allowlist") && allowlistMode.equals("hash")) {
+        if (allowlistMode.equals("hash") && (policy.equals("allowlist") || !requiredMods.isEmpty())) {
             JsonArray challenges = new JsonArray();
             for (ModReport report : session.reportedMods) {
                 AllowedMod allowed = allowedMods.get(report.hash());
+                if (allowed == null) allowed = requiredMods.get(report.hash());
                 if (allowed == null) continue;
                 if (!report.regularFile() || !Files.isRegularFile(allowed.path())) {
                     session.violations.add(new Violation("IAC-004", "Cannot prove possession of mod file: " + report.name()));
@@ -397,6 +416,12 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
             }
         }
         finishAccepted(session);
+    }
+
+    private static boolean matchesRule(ModReport report, String hash, AllowedMod rule) {
+        return allowlistMode.equals("hash")
+                ? report.hash().equalsIgnoreCase(hash)
+                : report.ids().stream().anyMatch(rule.ids()::contains);
     }
 
     private static void handleProof(Session session, JsonObject data) {
@@ -556,6 +581,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         if (details.startsWith("Mod file is not approved: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.mod_hash", details.substring("Mod file is not approved: ".length()));
         if (details.startsWith("Mod ID is not approved: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.mod_id", details.substring("Mod ID is not approved: ".length()));
         if (details.startsWith("Blocked mod: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.blocked_mod", details.substring("Blocked mod: ".length()));
+        if (details.startsWith("Required mod is missing: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.required_missing", details.substring("Required mod is missing: ".length()));
         if (details.startsWith("Resource pack is not approved: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.resource_pack", details.substring("Resource pack is not approved: ".length()));
         if (details.startsWith("Blocked resource pack: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.blocked_resource_pack", details.substring("Blocked resource pack: ".length()));
         if (details.startsWith("A mod file failed the random byte-range possession check: ")) return translate(language, "disconnect.inertia-anti-cheat-updated.proof_failed", details.substring("A mod file failed the random byte-range possession check: ".length()));

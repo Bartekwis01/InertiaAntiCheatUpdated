@@ -6,6 +6,7 @@
   "disconnect.inertia-anti-cheat-updated.mod_hash": "Niedozwolony plik moda: {0}",
   "disconnect.inertia-anti-cheat-updated.mod_id": "Niedozwolone ID moda: {0}",
   "disconnect.inertia-anti-cheat-updated.blocked_mod": "Moda umieszczono na czarnej liście: {0}",
+  "disconnect.inertia-anti-cheat-updated.required_missing": "Brak wymaganego moda: {0}",
   "disconnect.inertia-anti-cheat-updated.resource_pack": "Niedozwolony pakiet zasobów: {0}",
   "disconnect.inertia-anti-cheat-updated.blocked_resource_pack": "Pakiet zasobów umieszczono na czarnej liście: {0}",
   "disconnect.inertia-anti-cheat-updated.proof_failed": "Plik moda nie przeszedł losowej kontroli posiadania fragmentów: {0}",
