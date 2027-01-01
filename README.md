@@ -2,11 +2,9 @@
 
 ![Stop people from using unwanted mods on your server!](https://cdn.modrinth.com/data/cached_images/1028d552bad40c52fd94cd12eefbddc17cbe4826.png)
 
-![Require players to use your modpack on your server!](https://cdn.modrinth.com/data/cached_images/0487061e47d8ba4f102d479f853a0242315a86fe.png)
-
 *The original Inertia Anti Cheat was heavily inspired and named after [Kinetic Anti-Cheat](https://www.curseforge.com/minecraft/mc-mods/kinetic-anti-cheat).*
 
-Inertia Anti-Cheat Updated is an independent updated fork of [Inertia Anti Cheat](https://github.com/DiffuseHyperion/InertiaAntiCheat), which was heavily inspired by Kinetic Anti-Cheat. This is not an official release from the original author.
+Inertia Anti-Cheat Updated is an updated fork of [Inertia Anti Cheat](https://github.com/DiffuseHyperion/InertiaAntiCheat), which was heavily inspired by Kinetic Anti-Cheat. This is not an official release from the original author.
 
 Inertia Anti-Cheat Updated checks the Fabric client during Minecraft's configuration phase, before the player enters the world. The server can require an exact set of mod files, check selected local resource packs, and record rejection details.
 
@@ -35,11 +33,9 @@ Put approved Fabric mod `.jar` files in `allowlist/mods`. In the default `hash` 
 
 For blacklist policy, put blocked mod jars in `blocklist/mods` and blocked resource packs in `blocklist/resourcepacks`. In blacklist mode, other mods and selected packs are allowed. The same `allowlist.mode` setting chooses whether rule jars match by SHA-256 or Fabric mod ID.
 
-To approve an active local resource pack, put a copy of its file or folder in `allowlist/resourcepacks`. The client checks selected packs whose IDs start with `file/`; vanilla, built-in, and server-provided packs are not counted as client-selected packs. Resource packs are hashed with the same SHA-256 file or directory algorithm as mods.
+To approve a resource pack, put a copy of its file or folder in `allowlist/resourcepacks`. The client checks selected packs whose IDs start with `file/`. Vanilla, built-in, and server-provided packs are not counted as client-selected packs. Resource packs are hashed with the same SHA-256 file or directory algorithm as mods.
 
-Restart the server after changing either allowlist folder. The server prints the number of loaded entries when it starts.
-
-This is an independent community fork and is not an official release from the original author. Existing settings are not automatically migrated; copy approved or blocked files into the new rules folders.
+Restart the server after changing any allowlist or blocklist folder. The server prints the number of loaded entries when it starts.
 
 ### Server settings
 
@@ -55,17 +51,11 @@ upload-rejected-mods=false
 - `policy=allowlist` rejects every mod or selected local resource pack absent from the corresponding `allowlist` folder. `policy=blacklist` permits other files and rejects only files present in `blocklist/mods` or `blocklist/resourcepacks`.
 - `allowlist.mode=hash` matches exact SHA-256 values and, in allowlist policy, performs random byte-range proof for approved file-backed mods. This is the recommended mode.
 - `allowlist.mode=id` reads Fabric mod IDs from jars in the active rule folder and matches client-reported IDs. This is more convenient across jar versions, but does not enforce exact file hashes or run proof challenges.
-- The client's configured override or vanilla Minecraft locale takes priority for rejection text.
+- The player's vanilla Minecraft locale takes priority for rejection text. There is no separate client language override.
 - `preferred-language=en_us` is used only when the client's locale is unavailable or has no matching translation file. It can name any locale file packaged in the mod.
 - `upload-rejected-mods=false` keeps rejected client files on the client. Set it to `true` to request rejected file-backed mod artifacts for quarantine. Upload is limited to 64 MiB per file and 128 MiB per connection. Files are saved with a `.quarantined` suffix under `config/inertia-anti-cheat-updated/quarantine/` and are never loaded by the mod.
 
-The client language override is in `config/inertia-anti-cheat-updated/client.properties`:
-
-```properties
-language=auto
-```
-
-`auto`, `en_us`, and `pl_pl` are included. `auto` follows any Minecraft locale for which a matching translation file exists. Add a future locale as `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and numbered placeholders such as `{0}`. The server and client load locale files by name, so translations do not need code changes. A client without the mod is still localized: vanilla sends its language during configuration, and the server waits briefly for that information before rejecting the connection. `preferred-language` is used if it is unavailable or unsupported.
+English and Polish translations are included. Add a future locale as `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and numbered placeholders such as `{0}`. The server and client load locale files by name, so translations do not need code changes. A client without the mod is still localized: vanilla sends its language during configuration, and the server waits briefly for that information before rejecting the connection. `preferred-language` is used if it is unavailable or unsupported.
 
 ## Checks and rejection codes
 

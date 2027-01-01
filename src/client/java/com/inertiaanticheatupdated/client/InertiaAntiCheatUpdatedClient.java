@@ -28,7 +28,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,33 +37,13 @@ public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer
     private static final Map<String, Path> FILES_BY_HASH = new HashMap<>();
     private static final SystemToast.SystemToastId PROGRESS_TOAST = new SystemToast.SystemToastId();
     private static Map<String, Map<String, String>> translations = new ConcurrentHashMap<>();
-    private static String languageOverride = "auto";
 
     @Override
     public void onInitializeClient() {
-        loadSettings();
         translations = loadTranslations();
         ClientConfigurationNetworking.registerGlobalReceiver(IacPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> handlePayload(payload, context.responseSender())));
         InertiaAntiCheatUpdated.LOGGER.info("InertiaAntiCheatUpdated client initialized");
-    }
-
-    private static void loadSettings() {
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("inertia-anti-cheat-updated/client.properties");
-        try {
-            Files.createDirectories(file.getParent());
-            if (Files.notExists(file)) Files.writeString(file,
-                    "# language can be auto, en_us, or pl_pl\nlanguage=auto\n", StandardCharsets.UTF_8);
-            Properties properties = new Properties();
-            try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            }
-            String configured = properties.getProperty("language", "auto").trim().toLowerCase(Locale.ROOT).replace('-', '_');
-            if (configured.equals("auto") || configured.matches("[a-z]{2,3}_[a-z]{2}")) languageOverride = configured;
-            else InertiaAntiCheatUpdated.LOGGER.warn("Invalid InertiaAntiCheatUpdated language '{}'; using auto.", configured);
-        } catch (IOException e) {
-            InertiaAntiCheatUpdated.LOGGER.warn("Could not load InertiaAntiCheatUpdated client settings", e);
-        }
     }
 
     private static Map<String, Map<String, String>> loadTranslations() {
@@ -270,7 +249,6 @@ public final class InertiaAntiCheatUpdatedClient implements ClientModInitializer
     }
 
     private static String selectedLanguage() {
-        if (!languageOverride.equals("auto")) return languageOverride;
         String language = Minecraft.getInstance().options.languageCode.toLowerCase(Locale.ROOT).replace('-', '_');
         return language.matches("[a-z]{2,3}_[a-z]{2}") ? language : "en_us";
     }
