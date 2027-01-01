@@ -24,16 +24,10 @@
       "com.diffusehyperion.inertiaanticheat.server.InertiaAntiCheatServer"
     ]
   },
-  "mixins": [
-    "inertiaanticheat.mixins.json",
-    {
-      "config": "inertiaanticheat.client.mixins.json",
-      "environment": "client"
-    }
-  ],
   "depends": {
-    "fabricloader": "*",
+    "fabricloader": ">=0.20.1",
     "fabric": "*",
-    "minecraft": "=1.21.11"
+    "java": ">=25",
+    "minecraft": "=26.4.1"
   }
 }

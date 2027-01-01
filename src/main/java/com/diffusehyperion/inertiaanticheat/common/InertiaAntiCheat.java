@@ -1,178 +1,75 @@
 package com.diffusehyperion.inertiaanticheat.common;
 
-import com.diffusehyperion.inertiaanticheat.common.util.HashAlgorithm;
-import com.diffusehyperion.inertiaanticheat.server.InertiaAntiCheatServer;
-import com.moandjiezana.toml.Toml;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.network.PacketByteBuf;
+import com.diffusehyperion.inertiaanticheat.protocol.IacPayload;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import javax.crypto.*;
-import javax.crypto.spec.SecretKeySpec;
-import java.io.File;
 import java.io.IOException;
-import java.math.BigInteger;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.*;
-import java.security.spec.InvalidKeySpecException;
-import java.security.spec.X509EncodedKeySpec;
-import java.util.Objects;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Comparator;
 
-import static com.diffusehyperion.inertiaanticheat.common.util.InertiaAntiCheatConstants.MODLOGGER;
-
-public class InertiaAntiCheat implements ModInitializer {
+public final class InertiaAntiCheat implements ModInitializer {
+    public static final Logger LOGGER = LoggerFactory.getLogger("InertiaAntiCheat");
+    public static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir().resolve("InertiaAntiCheat");
 
     @Override
     public void onInitialize() {
-        info("Initializing InertiaAntiCheat!");
         try {
-            Files.createDirectories(getConfigDir());
+            Files.createDirectories(CONFIG_DIR);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new IllegalStateException("Could not create InertiaAntiCheat config directory", e);
         }
+        PayloadTypeRegistry.clientboundConfiguration().registerLarge(IacPayload.TYPE, IacPayload.CODEC, 2_000_000);
+        PayloadTypeRegistry.serverboundConfiguration().registerLarge(IacPayload.TYPE, IacPayload.CODEC, 2_000_000);
+        LOGGER.info("InertiaAntiCheat initialized");
     }
 
-    public static void info(String info) {MODLOGGER.info("[InertiaAntiCheat] {}", info);}
-    public static void warn(String info) {MODLOGGER.warn("[InertiaAntiCheat] {}", info);}
-    public static void error(String info) {MODLOGGER.error("[InertiaAntiCheat] {}", info);}
-
-    public static String getHash(byte[] input, HashAlgorithm algorithm) {
-        try {
-            MessageDigest md = MessageDigest.getInstance(algorithm.toString());
-            byte[] hash = md.digest(input);
-            StringBuilder hashBuilder = new StringBuilder(new BigInteger(1, hash).toString(16));
-            while (hashBuilder.length() < algorithm.getLength()) {
-                hashBuilder.insert(0, "0");
+    public static String sha256(Path path) throws IOException {
+        MessageDigest digest = sha256Digest();
+        if (Files.isRegularFile(path)) {
+            try (InputStream input = Files.newInputStream(path)) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = input.read(buffer)) >= 0) {
+                    if (read > 0) digest.update(buffer, 0, read);
+                }
             }
-            return hashBuilder.toString();
-        } catch (NoSuchAlgorithmException e){
-            throw new RuntimeException("Invalid algorithm provided! Please report this on this project's Github!", e);
-        }
-    }
-
-    public static Toml initializeConfig(String defaultConfigPath, Long currentConfigVersion) {
-        File configFile = getConfigDir().resolve("./InertiaAntiCheat.toml").toFile();
-        if (!configFile.exists()) {
-            warn("No config file found! Creating a new one now...");
-            try {
-                Files.copy(Objects.requireNonNull(InertiaAntiCheatServer.class.getResourceAsStream(defaultConfigPath)), configFile.toPath());
-            } catch (IOException e) {
-                throw new RuntimeException("Couldn't a create default config!", e);
+        } else if (Files.isDirectory(path)) {
+            try (var files = Files.walk(path)) {
+                for (Path child : files.filter(Files::isRegularFile)
+                        .sorted(Comparator.comparing(p -> path.relativize(p).toString().replace('\\', '/'))).toList()) {
+                    byte[] name = path.relativize(child).toString().replace('\\', '/').getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    digest.update(java.nio.ByteBuffer.allocate(4).putInt(name.length).array());
+                    digest.update(name);
+                    digest.update(java.nio.ByteBuffer.allocate(8).putLong(Files.size(child)).array());
+                    try (InputStream input = Files.newInputStream(child)) {
+                        byte[] buffer = new byte[64 * 1024];
+                        int read;
+                        while ((read = input.read(buffer)) >= 0) {
+                            if (read > 0) digest.update(buffer, 0, read);
+                        }
+                    }
+                }
             }
+        } else {
+            throw new IOException("Not a readable file or directory: " + path);
         }
-        Toml config = new Toml().read(configFile);
-        if (!Objects.equals(config.getLong("debug.version", 0L), currentConfigVersion)) {
-            warn("Looks like your config file is outdated! Backing up current config, then creating an updated config.");
-            warn("Your config file will be backed up to \"BACKUP-InertiaAntiCheat.toml\".");
-            File backupFile = getConfigDir().resolve("BACKUP-InertiaAntiCheat.toml").toFile();
-            try {
-                Files.copy(configFile.toPath(), backupFile.toPath());
-            } catch (IOException e) {
-                throw new RuntimeException("Couldn't copy existing config file into a backup config file! Please do it manually.", e);
-            }
-            if (!configFile.delete()) {
-                throw new RuntimeException("Couldn't delete config file! Please delete it manually.");
-            }
-            try {
-                Files.copy(Objects.requireNonNull(InertiaAntiCheatServer.class.getResourceAsStream(defaultConfigPath)), configFile.toPath());
-            } catch (IOException e) {
-                throw new RuntimeException("Couldn't create a default config!", e);
-            }
-            config = new Toml().read(configFile); // update config to new file
-            info("Done! Please readjust the configs in the new file accordingly.");
-        }
-        return config;
+        return HexFormat.of().formatHex(digest.digest());
     }
 
-    public static Path getConfigDir() {
-        return FabricLoader.getInstance().getConfigDir().resolve("InertiaAntiCheat");
-    }
-
-    public static PublicKey retrievePublicKey(PacketByteBuf packetByteBuf) {
-        byte[] rawPublicKeyBytes = new byte[packetByteBuf.readableBytes()];
-        packetByteBuf.readBytes(rawPublicKeyBytes);
-        X509EncodedKeySpec publicKeySpec = new X509EncodedKeySpec(rawPublicKeyBytes);
+    private static MessageDigest sha256Digest() {
         try {
-            KeyFactory factory = KeyFactory.getInstance("RSA");
-            return factory.generatePublic(publicKeySpec);
-        } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
-            throw new RuntimeException(e);
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
         }
-    }
-
-    public static byte[] encryptAESBytes(byte[] input, SecretKey secretKey) {
-        try {
-            Cipher cipher = Cipher.getInstance("AES");
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
-            return cipher.doFinal(input);
-        } catch (NoSuchAlgorithmException | NoSuchPaddingException | IllegalBlockSizeException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static byte[] decryptAESBytes(byte[] input, SecretKey secretKey) {
-        try {
-            Cipher cipher = Cipher.getInstance("AES");
-            cipher.init(Cipher.DECRYPT_MODE, secretKey);
-            return cipher.doFinal(input);
-        } catch (NoSuchAlgorithmException | NoSuchPaddingException | IllegalBlockSizeException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static byte[] encryptRSABytes(byte[] input, PublicKey publicKey) {
-        try {
-            Cipher cipher = Cipher.getInstance("RSA");
-            cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-            return cipher.doFinal(input);
-        } catch (NoSuchAlgorithmException | NoSuchPaddingException | IllegalBlockSizeException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static byte[] decryptRSABytes(byte[] input, PrivateKey privateKey) {
-        try {
-            Cipher cipher = Cipher.getInstance("RSA");
-            cipher.init(Cipher.DECRYPT_MODE, privateKey);
-            return cipher.doFinal(input);
-        } catch (NoSuchAlgorithmException | NoSuchPaddingException | IllegalBlockSizeException | BadPaddingException |
-                 InvalidKeyException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static SecretKey createAESKey() {
-        try {
-            KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
-            keyGenerator.init(256);
-            return keyGenerator.generateKey();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    public static KeyPair createRSAPair() {
-        try {
-            KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-            keyPairGenerator.initialize(2048);
-            return keyPairGenerator.generateKeyPair();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("Something went wrong while generating new key pairs!", e);
-        }
-    }
-
-    public static byte[] decryptAESRSAEncodedBuf(PacketByteBuf buf, PrivateKey privateKey) {
-        int encryptedSecretKeyLength = buf.readInt();
-        byte[] encryptedSecretKey = new byte[encryptedSecretKeyLength];
-        buf.readBytes(encryptedSecretKey);
-        SecretKey secretKey = new SecretKeySpec(InertiaAntiCheat.decryptRSABytes(encryptedSecretKey, privateKey), "AES");
-
-        byte[] encryptedData = new byte[buf.readableBytes()];
-        buf.readBytes(encryptedData);
-        return InertiaAntiCheat.decryptAESBytes(encryptedData, secretKey);
     }
 }
