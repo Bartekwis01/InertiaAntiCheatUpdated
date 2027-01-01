@@ -1,8 +1,8 @@
-package com.diffusehyperion.inertiaanticheat.common;
+package com.inertiaanticheatupdated.common;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
-import com.diffusehyperion.inertiaanticheat.protocol.IacPayload;
+import com.inertiaanticheatupdated.protocol.IacPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,20 +16,20 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Comparator;
 
-public final class InertiaAntiCheat implements ModInitializer {
-    public static final Logger LOGGER = LoggerFactory.getLogger("InertiaAntiCheat");
-    public static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir().resolve("InertiaAntiCheat");
+public final class InertiaAntiCheatUpdated implements ModInitializer {
+    public static final Logger LOGGER = LoggerFactory.getLogger("InertiaAntiCheatUpdated");
+    public static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir().resolve("inertia-anti-cheat-updated");
 
     @Override
     public void onInitialize() {
         try {
             Files.createDirectories(CONFIG_DIR);
         } catch (IOException e) {
-            throw new IllegalStateException("Could not create InertiaAntiCheat config directory", e);
+            throw new IllegalStateException("Could not create InertiaAntiCheatUpdated config directory", e);
         }
         PayloadTypeRegistry.clientboundConfiguration().registerLarge(IacPayload.TYPE, IacPayload.CODEC, 2_000_000);
         PayloadTypeRegistry.serverboundConfiguration().registerLarge(IacPayload.TYPE, IacPayload.CODEC, 2_000_000);
-        LOGGER.info("InertiaAntiCheat initialized");
+        LOGGER.info("InertiaAntiCheatUpdated initialized");
     }
 
     public static String sha256(Path path) throws IOException {

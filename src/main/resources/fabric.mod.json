@@ -1,27 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "inertiaanticheat",
+  "id": "inertia-anti-cheat-updated",
   "version": "${version}",
-  "name": "InertiaAntiCheat",
-  "description": "Stop people from using unwanted mods on your server!",
+  "name": "Inertia Anti-Cheat Updated",
+  "description": "Independent community anti-cheat fork for Minecraft 26.4.1.",
   "authors": [
-    "DiffuseHyperion"
+    "Inertia Anti-Cheat Updated contributors"
   ],
-  "contact": {
-    "repo": "https://github.com/DiffuseHyperion/InertiaAntiCheat"
-  },
   "license": "GPL-3.0",
-  "icon": "icon.png",
   "environment": "*",
   "entrypoints": {
     "client": [
-      "com.diffusehyperion.inertiaanticheat.client.InertiaAntiCheatClient"
+      "com.inertiaanticheatupdated.client.InertiaAntiCheatUpdatedClient"
     ],
     "main": [
-      "com.diffusehyperion.inertiaanticheat.common.InertiaAntiCheat"
+      "com.inertiaanticheatupdated.common.InertiaAntiCheatUpdated"
     ],
     "server": [
-      "com.diffusehyperion.inertiaanticheat.server.InertiaAntiCheatServer"
+      "com.inertiaanticheatupdated.server.InertiaAntiCheatUpdatedServer"
     ]
   },
   "depends": {

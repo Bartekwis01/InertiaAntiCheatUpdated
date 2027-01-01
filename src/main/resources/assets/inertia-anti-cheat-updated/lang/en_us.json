@@ -1,0 +1,15 @@
+{
+  "disconnect.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated: connection rejected. Fix the listed issues and try again:",
+  "disconnect.inertia-anti-cheat-updated.missing_client": "The Inertia Anti-Cheat Updated client mod is missing or incompatible.",
+  "disconnect.inertia-anti-cheat-updated.mod_hash": "Unapproved mod file: {0}",
+  "disconnect.inertia-anti-cheat-updated.mod_id": "Unapproved mod ID: {0}",
+  "disconnect.inertia-anti-cheat-updated.blocked_mod": "Blacklisted mod: {0}",
+  "disconnect.inertia-anti-cheat-updated.resource_pack": "Unapproved resource pack: {0}",
+  "disconnect.inertia-anti-cheat-updated.blocked_resource_pack": "Blacklisted resource pack: {0}",
+  "disconnect.inertia-anti-cheat-updated.proof_failed": "Mod file failed the random byte-range possession check: {0}",
+  "disconnect.inertia-anti-cheat-updated.proof_unavailable": "Could not prove possession of mod file: {0}",
+  "disconnect.inertia-anti-cheat-updated.file_changed": "The mod file changed during the check: {0}",
+  "disconnect.inertia-anti-cheat-updated.timeout": "The client did not finish its configuration check in time.",
+  "disconnect.inertia-anti-cheat-updated.inventory_limit": "The mod or resource pack inventory exceeded the supported limit.",
+  "disconnect.inertia-anti-cheat-updated.invalid_data": "The client sent invalid check data. Restart the game and try again."
+}

@@ -1,4 +1,4 @@
-package com.diffusehyperion.inertiaanticheat.protocol;
+package com.inertiaanticheatupdated.protocol;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,7 +14,7 @@ public record IacPayload(int kind, String data) implements CustomPacketPayload {
     public static final int UPLOAD_CHUNK = 5;
     public static final int MAX_TEXT = 1_000_000;
 
-    public static final Type<IacPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("inertiaanticheat", "config_check"));
+    public static final Type<IacPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("inertia-anti-cheat-updated", "config_check"));
     public static final StreamCodec<FriendlyByteBuf, IacPayload> CODEC = StreamCodec.of(
             (buf, payload) -> {
                 buf.writeVarInt(payload.kind());
