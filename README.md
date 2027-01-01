@@ -40,16 +40,15 @@ Edit `config/inertia-anti-cheat-updated/server.properties`:
 ```properties
 policy=allowlist
 allowlist.mode=hash
-language=client
-fallback-language=en_us
+preferred-language=en_us
 upload-rejected-mods=false
 ```
 
 - `policy=allowlist` rejects every mod or selected local resource pack absent from the corresponding `allowlist` folder. `policy=blacklist` permits other files and rejects only files present in `blocklist/mods` or `blocklist/resourcepacks`.
 - `allowlist.mode=hash` matches exact SHA-256 values and, in allowlist policy, performs random byte-range proof for approved file-backed mods. This is the recommended mode.
 - `allowlist.mode=id` reads Fabric mod IDs from jars in the active rule folder and matches client-reported IDs. This is more convenient across jar versions, but does not enforce exact file hashes or run proof challenges.
-- `language=client` uses the client's Minecraft language. Set `en_us` or `pl_pl` to force a language for every rejection screen.
-- `fallback-language=en_us` is used when vanilla client language information is unavailable or has no matching translation file. It can name any locale file packaged in the mod.
+- The client's configured override or vanilla Minecraft locale takes priority for rejection text.
+- `preferred-language=en_us` is used only when the client's locale is unavailable or has no matching translation file. It can name any locale file packaged in the mod.
 - `upload-rejected-mods=false` keeps rejected client files on the client. Set it to `true` to request rejected file-backed mod artifacts for quarantine. Upload is limited to 64 MiB per file and 128 MiB per connection. Files are saved with a `.quarantined` suffix under `config/inertia-anti-cheat-updated/quarantine/` and are never loaded by the mod.
 
 The client language override is in `config/inertia-anti-cheat-updated/client.properties`:
@@ -58,7 +57,7 @@ The client language override is in `config/inertia-anti-cheat-updated/client.pro
 language=auto
 ```
 
-`auto`, `en_us`, and `pl_pl` are included. `auto` follows any Minecraft locale for which a matching translation file exists. Add a future locale as `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and numbered placeholders such as `{0}`. The server and client load locale files by name, so translations do not need code changes. A client without the mod is still localized: vanilla sends its language during configuration, and the server waits briefly for that information before rejecting the connection. `fallback-language` is used if it is unavailable.
+`auto`, `en_us`, and `pl_pl` are included. `auto` follows any Minecraft locale for which a matching translation file exists. Add a future locale as `src/main/resources/assets/inertia-anti-cheat-updated/lang/<locale>.json`; keep the same keys and numbered placeholders such as `{0}`. The server and client load locale files by name, so translations do not need code changes. A client without the mod is still localized: vanilla sends its language during configuration, and the server waits briefly for that information before rejecting the connection. `preferred-language` is used if it is unavailable or unsupported.
 
 ## Checks and rejection codes
 

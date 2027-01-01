@@ -64,7 +64,6 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
     private static Path quarantineDir;
     private static String policy;
     private static String allowlistMode;
-    private static String languageMode;
     private static String fallbackLanguage;
     private static boolean uploadsEnabled;
     private static Map<String, AllowedMod> allowedMods;
@@ -112,9 +111,8 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
                     + "policy=allowlist\n"
                     + "# hash matches full file SHA-256 values; id matches Fabric IDs from jars in the active rule folder.\n"
                     + "allowlist.mode=hash\n"
-                    + "# client follows the player's Minecraft language; or set en_us / pl_pl for everyone.\n"
-                    + "language=client\n"
-                    + "fallback-language=en_us\n"
+                    + "# used only if neither the mod nor vanilla Minecraft provides a locale with translations.\n"
+                    + "preferred-language=en_us\n"
                     + "# If enabled, rejected mod files are uploaded to the quarantine folder before rejection.\n"
                     + "upload-rejected-mods=false\n";
             Files.writeString(settingsFile, template, StandardCharsets.UTF_8);
@@ -133,12 +131,8 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
             InertiaAntiCheatUpdated.LOGGER.warn("Invalid allowlist.mode '{}'; using hash mode.", allowlistMode);
             allowlistMode = "hash";
         }
-        languageMode = settings.getProperty("language", "client").trim().toLowerCase(Locale.ROOT);
-        if (!languageMode.equals("client") && !languageMode.matches("[a-z]{2,3}_[a-z]{2}")) {
-            InertiaAntiCheatUpdated.LOGGER.warn("Invalid language '{}'; using client language.", languageMode);
-            languageMode = "client";
-        }
-        fallbackLanguage = settings.getProperty("fallback-language", "en_us").trim().toLowerCase(Locale.ROOT).replace('-', '_');
+        fallbackLanguage = settings.getProperty("preferred-language", settings.getProperty("fallback-language", "en_us"))
+                .trim().toLowerCase(Locale.ROOT).replace('-', '_');
         if (!fallbackLanguage.matches("[a-z]{2,3}_[a-z]{2}")) fallbackLanguage = "en_us";
         uploadsEnabled = Boolean.parseBoolean(settings.getProperty("upload-rejected-mods", "false").trim());
     }
@@ -239,9 +233,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
                 public boolean tick() {
                     if (++ticks < 2) return false;
                     Violation missing = new Violation("IAC-001", "InertiaAntiCheatUpdated client mod is missing or incompatible.");
-                    String language = languageMode.equals("client")
-                            ? normalizeLanguage(((ServerConfigurationListenerAccessor) listener).iac$getClientInformation().language())
-                            : languageMode;
+                    String language = normalizeLanguage(((ServerConfigurationListenerAccessor) listener).iac$getClientInformation().language());
                     logViolation(listener, List.of(missing));
                     listener.disconnect(Component.literal(rejectionText(language, List.of(missing))));
                     return true;
@@ -301,7 +293,7 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
         }
         session.inventoryReceived = true;
         String clientLanguage = data.has("language") ? safeText(data.get("language").getAsString(), 16) : "en_us";
-        session.language = languageMode.equals("client") ? normalizeLanguage(clientLanguage) : languageMode;
+        session.language = normalizeLanguage(clientLanguage);
         JsonArray mods = data.has("mods") ? data.getAsJsonArray("mods") : new JsonArray();
         JsonArray packs = data.has("resourcePacks") ? data.getAsJsonArray("resourcePacks") : new JsonArray();
         if (mods.size() > 512 || packs.size() > 128) {
@@ -588,7 +580,11 @@ public final class InertiaAntiCheatUpdatedServer implements DedicatedServerModIn
 
     private static String normalizeLanguage(String language) {
         String normalized = language.toLowerCase(Locale.ROOT).replace('-', '_');
-        return normalized.matches("[a-z]{2,3}_[a-z]{2}") ? normalized : fallbackLanguage;
+        if (normalized.matches("[a-z]{2,3}_[a-z]{2}")
+                && !translations.computeIfAbsent(normalized, InertiaAntiCheatUpdatedServer::loadTranslation).isEmpty()) {
+            return normalized;
+        }
+        return fallbackLanguage;
     }
 
     private static String safeText(String value, int maxLength) {
