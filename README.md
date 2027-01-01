@@ -2,11 +2,9 @@
 
 ![Stop people from using unwanted mods on your server!](https://cdn.modrinth.com/data/cached_images/1028d552bad40c52fd94cd12eefbddc17cbe4826.png)
 
-*The original Inertia Anti Cheat was heavily inspired and named after [Kinetic Anti-Cheat](https://www.curseforge.com/minecraft/mc-mods/kinetic-anti-cheat).*
+*Inertia Anti-Cheat Updated is an updated fork of [Inertia Anti Cheat](https://github.com/DiffuseHyperion/InertiaAntiCheat), which was heavily inspired and named after Kinetic Anti-Cheat. This is not an official release from the original author.*
 
-Inertia Anti-Cheat Updated is an updated fork of [Inertia Anti Cheat](https://github.com/DiffuseHyperion/InertiaAntiCheat), which was heavily inspired by Kinetic Anti-Cheat. This is not an official release from the original author.
-
-Inertia Anti-Cheat Updated checks the Fabric client during Minecraft's configuration phase, before the player enters the world. The server can require an exact set of mod files, check selected local resource packs, and record rejection details.
+Inertia Anti-Cheat Updated checks the Fabric client during Minecraft's configuration phase, before the player enters the world. The goal of this mod is to prevent the usage of unapproved mods on the server(eg. cheats). This is accomplished by checking the mods that the client has installed against a list of allowed/blocked ones, compiling hashes of them and requesting random snippets to verify.
 
 ## Compatibility and installation
 
@@ -96,9 +94,9 @@ GPL-3.0. See [LICENSE](LICENSE).
 
 You are free to use this in modpacks or wherever you like!
 
-You are free to modify this code to suit your needs or make an updated version.
+You are free to modify this code to suit your needs or make an updated version as long as you include LICENSE notice.
 
-Please give a link back to this page as well as [the base of this version](https://github.com/DiffuseHyperion/InertiaAntiCheat)
+Please give a link back to this page as well as [the base of this version](https://github.com/DiffuseHyperion/InertiaAntiCheat).
 
 ## A note
 
