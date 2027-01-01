@@ -9,6 +9,9 @@
   ],
   "license": "GPL-3.0",
   "environment": "*",
+  "mixins": [
+    "inertia-anti-cheat-updated.mixins.json"
+  ],
   "entrypoints": {
     "client": [
       "com.inertiaanticheatupdated.client.InertiaAntiCheatUpdatedClient"
