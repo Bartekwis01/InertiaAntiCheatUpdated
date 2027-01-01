@@ -1,0 +1,17 @@
+{
+  "progress.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated",
+  "progress.inertia-anti-cheat-updated.hashing": "Obliczanie skrótów modów i pakietów: {0}/{1} ({2}%). Proszę czekać.",
+  "disconnect.inertia-anti-cheat-updated.title": "Inertia Anti-Cheat Updated: połączenie odrzucone. Popraw wymienione problemy i spróbuj ponownie:",
+  "disconnect.inertia-anti-cheat-updated.missing_client": "Brak moda klienta Inertia Anti-Cheat Updated lub jest niezgodny.",
+  "disconnect.inertia-anti-cheat-updated.mod_hash": "Niedozwolony plik moda: {0}",
+  "disconnect.inertia-anti-cheat-updated.mod_id": "Niedozwolone ID moda: {0}",
+  "disconnect.inertia-anti-cheat-updated.blocked_mod": "Moda umieszczono na czarnej liście: {0}",
+  "disconnect.inertia-anti-cheat-updated.resource_pack": "Niedozwolony pakiet zasobów: {0}",
+  "disconnect.inertia-anti-cheat-updated.blocked_resource_pack": "Pakiet zasobów umieszczono na czarnej liście: {0}",
+  "disconnect.inertia-anti-cheat-updated.proof_failed": "Plik moda nie przeszedł losowej kontroli posiadania fragmentów: {0}",
+  "disconnect.inertia-anti-cheat-updated.proof_unavailable": "Nie można potwierdzić posiadania pliku moda: {0}",
+  "disconnect.inertia-anti-cheat-updated.file_changed": "Plik moda zmienił się podczas kontroli: {0}",
+  "disconnect.inertia-anti-cheat-updated.timeout": "Klient nie zakończył kontroli konfiguracji na czas.",
+  "disconnect.inertia-anti-cheat-updated.inventory_limit": "Lista modów lub pakietów zasobów przekracza dozwolony limit.",
+  "disconnect.inertia-anti-cheat-updated.invalid_data": "Klient wysłał nieprawidłowe dane kontroli. Uruchom grę ponownie i spróbuj ponownie."
+}
